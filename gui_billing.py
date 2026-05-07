@@ -134,7 +134,17 @@ class BillingWidget(QWidget):
         layout.addLayout(content)
 
     def load_tables(self):
-        tables = self.dao.get_all_tables(self.rid)
+        cached_tables = self.cache.get_all_tables(self.rid)
+        if cached_tables:
+            from models import Table
+            tables = [Table(**t) for t in cached_tables]
+        else:
+            tables = self.dao.get_all_tables(self.rid)
+            tables_data = [{'table_id': t.table_id, 'restaurant_id': t.restaurant_id,
+                            'table_number': t.table_number, 'capacity': t.capacity, 
+                            'area': t.area, 'status': t.status} for t in tables]
+            self.cache.set_all_tables(self.rid, tables_data)
+
         self.cmb_table.clear()
         self.tables_list = tables
         # Chỉ hiện bàn đang occupied

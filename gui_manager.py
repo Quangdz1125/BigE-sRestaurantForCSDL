@@ -374,7 +374,17 @@ class ManagerWidget(QWidget):
         return w
 
     def load_tables_mgmt(self):
-        tables = self.dao.get_all_tables(self.rid)
+        cached_tables = self.cache.get_all_tables(self.rid)
+        if cached_tables:
+            from models import Table
+            tables = [Table(**t) for t in cached_tables]
+        else:
+            tables = self.dao.get_all_tables(self.rid)
+            tables_data = [{'table_id': t.table_id, 'restaurant_id': t.restaurant_id,
+                            'table_number': t.table_number, 'capacity': t.capacity, 
+                            'area': t.area, 'status': t.status} for t in tables]
+            self.cache.set_all_tables(self.rid, tables_data)
+
         self.tbl_tables.setRowCount(len(tables))
         status_vn = {'available':'Trống','occupied':'Đang dùng','reserved':'Đã đặt','maintenance':'Bảo trì'}
         status_colors = {'available':'#2e7d32','occupied':'#e65100','reserved':'#f9a825','maintenance':'#757575'}

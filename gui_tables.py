@@ -158,14 +158,19 @@ class TableMapWidget(QWidget):
             btn.deleteLater()
         self.table_buttons.clear()
 
-        # Lấy bàn từ SQL Server (source of truth)
-        tables = self.dao.get_all_tables(self.rid)
-
-        # Cập nhật cache Redis (nếu có)
-        tables_data = [{'table_id': t.table_id, 'table_number': t.table_number,
-                        'capacity': t.capacity, 'area': t.area, 'status': t.status}
-                       for t in tables]
-        self.cache.set_all_tables(self.rid, tables_data)
+        # Ưu tiên lấy từ Redis
+        cached_tables = self.cache.get_all_tables(self.rid)
+        if cached_tables:
+            from models import Table
+            tables = [Table(**t) for t in cached_tables]
+        else:
+            # Lấy bàn từ SQL Server (source of truth)
+            tables = self.dao.get_all_tables(self.rid)
+            # Cập nhật cache Redis
+            tables_data = [{'table_id': t.table_id, 'restaurant_id': t.restaurant_id,
+                            'table_number': t.table_number, 'capacity': t.capacity, 
+                            'area': t.area, 'status': t.status} for t in tables]
+            self.cache.set_all_tables(self.rid, tables_data)
 
         # Nhóm bàn theo khu vực
         areas = {}

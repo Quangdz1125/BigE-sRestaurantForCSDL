@@ -57,7 +57,17 @@ class SearchTableFrm(QWidget):
         return container
 
     def load_tables_cinema(self):
-        all_tables = self.dao.get_all_tables_cinema(self.rid)
+        cached_tables = self.cache.get_all_tables(self.rid)
+        if cached_tables:
+            from models import Table
+            all_tables = [Table(**t) for t in cached_tables]
+        else:
+            all_tables = self.dao.get_all_tables_cinema(self.rid)
+            tables_data = [{'table_id': t.table_id, 'restaurant_id': t.restaurant_id,
+                            'table_number': t.table_number, 'capacity': t.capacity, 
+                            'area': t.area, 'status': t.status} for t in all_tables]
+            self.cache.set_all_tables(self.rid, tables_data)
+
         areas = self.dao.get_all_areas(self.rid)
         
         self.tabs_areas.clear()
